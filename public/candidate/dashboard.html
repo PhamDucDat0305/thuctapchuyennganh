@@ -183,25 +183,26 @@
       `;
 
         // Upcoming interviews
-        const upcoming = interviews.slice(-3).reverse();
+        const upcoming = interviews.slice(0, 3);
         const upcomingHTML = [];
         for (const i of upcoming) {
-          const app = await window.DB.getApplicationById(i.applicationId);
-          const job = app ? await window.DB.getJobById(app.jobId) : null;
-          upcomingHTML.push(`<div class="card job-card-dashboard mb-1" style="border-left: 3px solid var(--primary);"><div class="flex-between"><div><strong>${job ? job.title : "N/A"}</strong><br><span class="job-meta-mini">${i.date} @ ${i.time}</span></div><span class="badge badge-warning">${i.type}</span></div></div>`);
+          const app = apps.find((item) => String(item.id) === String(i.applicationId));
+          const jobTitle = app?.jobTitle || "Tin tuyển dụng đã đóng";
+          upcomingHTML.push(`<div class="card job-card-dashboard mb-1" style="border-left: 3px solid var(--primary);"><div class="flex-between"><div><strong>${window.JVHtml.escape(jobTitle)}</strong><br><span class="job-meta-mini">${window.JVHtml.escape(i.date)} @ ${window.JVHtml.escape(i.time)}</span></div><span class="badge badge-warning">${window.JVHtml.escape(i.type)}</span></div></div>`);
         }
         document.getElementById("upcomingInterviews").innerHTML = upcomingHTML.length
           ? upcomingHTML.join("")
           : '<div class="empty-state" style="padding:20px"><p>Chưa có lịch phỏng vấn</p></div>';
 
         // Recent applications
-        const recentApps = apps.slice(-3).reverse();
+        // API returns applications newest first; take the first three.
+        const recentApps = apps.slice(0, 3);
         const recentAppsHTML = [];
         for (const a of recentApps) {
-          const job = await window.DB.getJobById(a.jobId);
+          const jobTitle = a.jobTitle || "Tin tuyển dụng đã đóng";
           const statusMap = {
             applied: [
-              '<i class="fa-solid fa-hourglass-half"></i> Đang chờ',
+              '<i class="fa-solid fa-envelope"></i> Mới ứng tuyển',
               "badge-warning",
             ],
             pending: [
@@ -216,27 +217,29 @@
               '<i class="fa-solid fa-circle-check"></i> Đậu phỏng vấn',
               "badge-success",
             ],
+            accepted: ['<i class="fa-solid fa-circle-check"></i> Đậu phỏng vấn', "badge-success"],
             hired: ['<i class="fa-solid fa-briefcase"></i> Đã nhận việc', "badge-success"],
+            employment_ended: ['<i class="fa-solid fa-circle-minus"></i> Đã kết thúc hợp tác', "badge-neutral"],
+            withdrawn: ['<i class="fa-solid fa-arrow-rotate-left"></i> Đã rút hồ sơ', "badge-neutral"],
+            offer_declined: ['<i class="fa-solid fa-circle-xmark"></i> Đã từ chối offer', "badge-neutral"],
+            failed: ['<i class="fa-solid fa-circle-xmark"></i> Không đạt', "badge-danger"],
             rejected: [
               '<i class="fa-solid fa-circle-xmark"></i> Từ chối',
               "badge-danger",
             ],
           };
           const [label, cls] = statusMap[a.status] || statusMap.pending;
-          recentAppsHTML.push(`<div class="card job-card-dashboard mb-1"><div class="flex-between"><div><strong>${job ? job.title : "N/A"}</strong><br><span class="job-meta-mini">${job ? window.App.profileLink("company", job.companyId, job.companyName) : ""} · ${window.App.timeAgo(a.appliedAt)}</span></div><span class="badge ${cls}">${label}</span></div></div>`);
+          recentAppsHTML.push(`<div class="card job-card-dashboard mb-1"><div class="flex-between"><div><strong>${window.JVHtml.escape(jobTitle)}</strong><br><span class="job-meta-mini">${a.companyId ? window.App.profileLink("company", a.companyId, a.companyName) : window.JVHtml.escape(a.companyName || "") } · ${window.JVHtml.escape(window.App.timeAgo(a.appliedAt))}</span></div><span class="badge ${cls}">${label}</span></div></div>`);
         }
         document.getElementById("recentApps").innerHTML = recentAppsHTML.length
           ? recentAppsHTML.join("")
           : '<div class="empty-state" style="padding:30px"><div class="empty-icon"><i class="fa-solid fa-inbox"></i></div><p>Chưa ứng tuyển việc nào</p></div>';
 
         // Saved jobs
-        const recentSaved = saved.slice(-3).reverse();
+        const recentSaved = saved.slice(0, 3);
         const savedHTML = [];
         for (const s of recentSaved) {
-          const job = await window.DB.getJobById(s.jobId);
-          if (job) {
-            savedHTML.push(`<div class="card job-card-dashboard mb-1"><div class="flex-between"><div><strong>${job.title}</strong><br><span class="job-meta-mini">${window.App.profileLink("company", job.companyId, job.companyName)} · ${job.salary}</span></div><button onclick="window.App.viewJob('${job.id}')" class="btn btn-sm btn-primary">Xem</button></div></div>`);
-          }
+          savedHTML.push(`<div class="card job-card-dashboard mb-1"><div class="flex-between"><div><strong>${window.JVHtml.escape(s.title || "Tin tuyển dụng")}</strong><br><span class="job-meta-mini">${window.App.profileLink("company", s.companyId, s.companyName)} · ${window.JVHtml.escape(s.salary || "Thỏa thuận")}</span></div>${s.isAvailable ? `<button onclick="window.App.viewJob('${window.JVHtml.id(s.jobId)}')" class="btn btn-sm btn-primary">Xem</button>` : '<span class="badge badge-neutral">Tin không còn mở</span>'}</div></div>`);
         }
         document.getElementById("savedList").innerHTML = savedHTML.length
           ? savedHTML.join("")
@@ -250,10 +253,10 @@
           .map(
             (job) => `
         <div class="job-card animate-fade-up">
-          <div class="job-title">${job.title}</div>
+          <div class="job-title">${window.JVHtml.escape(job.title)}</div>
           <div class="job-company">${window.App.profileLink("company", job.companyId, job.companyName)}</div>
-          <div class="job-meta"><span><i class="fa-solid fa-location-dot text-danger"></i> ${job.location}</span><span><i class="fa-solid fa-money-bill-wave text-success"></i> ${job.salary}</span></div>
-          <div class="job-actions"><button onclick="window.App.viewJob('${job.id}')" class="btn btn-sm btn-primary">Xem chi tiết</button></div>
+          <div class="job-meta"><span><i class="fa-solid fa-location-dot text-danger"></i> ${window.JVHtml.escape(job.location)}</span><span><i class="fa-solid fa-money-bill-wave text-success"></i> ${window.JVHtml.escape(job.salary)}</span></div>
+          <div class="job-actions"><button onclick="window.App.viewJob('${window.JVHtml.id(job.id)}')" class="btn btn-sm btn-primary">Xem chi tiết</button></div>
         </div>
       `,
           )
@@ -264,3 +267,5 @@
     </script>
   </body>
 </html>
+
+

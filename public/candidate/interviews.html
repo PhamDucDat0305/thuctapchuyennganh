@@ -125,13 +125,12 @@
         for (const a of apps) {
           const interview = await window.DB.getInterviewByApplication(a.id);
           if (interview) {
-            const job = await window.DB.getJobById(a.jobId);
             interviews.push({
               ...interview,
-              jobTitle: job ? job.title : "N/A",
-              companyName: job ? job.companyName : "N/A",
-              companyId: job ? job.companyId : null,
-              createdBy: job ? job.createdBy : null
+              jobTitle: a.jobTitle || "Tin tuyển dụng đã đóng",
+              companyName: a.companyName || "",
+              companyId: a.companyId || null,
+              createdBy: a.recruiterId || null
             });
           }
         }
@@ -163,20 +162,20 @@
           <div class="card animate-fade-up mb-2" style="padding: 20px; border-left: 4px solid var(--primary);">
             <div class="flex-between flex-wrap" style="gap: 15px;">
               <div>
-                <h3 style="margin-bottom: 5px;">${i.jobTitle}</h3>
+                <h3 style="margin-bottom: 5px;">${window.JVHtml.escape(i.jobTitle)}</h3>
                 <div style="color: var(--primary); font-weight: 600; margin-bottom: 10px;">${window.App.profileLink("company", i.companyId, i.companyName)}</div>
                 <div style="display: grid; gap: 8px; font-size: 0.95rem;">
                   <span><i class="fa-solid fa-calendar text-info" style="width: 20px;"></i> <strong>Ngày:</strong> ${window.App.formatDate(i.date)}</span>
-                  <span><i class="fa-solid fa-clock text-warning" style="width: 20px;"></i> <strong>Giờ:</strong> ${i.time}</span>
+                  <span><i class="fa-solid fa-clock text-warning" style="width: 20px;"></i> <strong>Giờ:</strong> ${window.JVHtml.escape(i.time)}</span>
                   <span><i class="fa-solid fa-video text-success" style="width: 20px;"></i> <strong>Hình thức:</strong> ${i.type === "online" ? "Phỏng vấn Online" : "Phỏng vấn Trực tiếp"}</span>
                 </div>
               </div>
               <div class="flex-column" style="align-items: flex-end; gap: 10px;">
-                <span class="badge badge-warning">${({scheduled:"Chờ xác nhận",confirmed:"Đã xác nhận",declined:"Đã từ chối",completed:"Đã phỏng vấn",canceled:"Đã hủy",no_show:"Ứng viên không đến"})[i.status] || i.status}</span>
+                <span class="badge badge-warning">${window.JVHtml.escape(({scheduled:"Chờ xác nhận",confirmed:"Đã xác nhận",declined:"Đã từ chối",completed:"Đã phỏng vấn",canceled:"Đã hủy",no_show:"Ứng viên không đến"})[i.status] || i.status)}</span>
                 <div class="flex" style="gap:8px">
-                  ${i.status === "scheduled" ? `<button class="btn btn-sm btn-primary" onclick="window.setInterviewStatus('${i.id}','confirmed')">Xác nhận</button><button class="btn btn-sm btn-outline" onclick="window.setInterviewStatus('${i.id}','declined')">Từ chối</button>` : ""}
-                  ${i.createdBy ? `<button onclick="window.App.openChat('${i.createdBy}')" class="btn btn-sm btn-info" title="Nhắn tin"><i class="fa-solid fa-comments"></i> Nhắn tin</button>` : ""}
-                  <button class="btn btn-sm btn-outline" onclick="window.viewDetails('${i.id}')">Xem ghi chú</button>
+                  ${i.status === "scheduled" ? `<button class="btn btn-sm btn-primary" onclick="window.setInterviewStatus('${window.JVHtml.id(i.id)}','confirmed')">Xác nhận</button><button class="btn btn-sm btn-outline" onclick="window.setInterviewStatus('${window.JVHtml.id(i.id)}','declined')">Từ chối</button>` : ""}
+                  ${i.createdBy ? `<button onclick="window.App.openChat('${window.JVHtml.id(i.createdBy)}')" class="btn btn-sm btn-info" title="Nhắn tin"><i class="fa-solid fa-comments"></i> Nhắn tin</button>` : ""}
+                  <button class="btn btn-sm btn-outline" onclick="window.viewDetails('${window.JVHtml.id(i.id)}')">Xem ghi chú</button>
                 </div>
               </div>
             </div>
@@ -185,7 +184,7 @@
                 ? `
               <div id="notes_${i.id}" style="margin-top: 15px; padding: 12px; background: #f8fafc; border-radius: 8px; font-size: 0.9rem; display: none;">
                 <strong style="color: var(--text-light);">Ghi chú/Địa điểm:</strong><br>
-                <div style="margin-top: 5px; white-space: pre-line;">${i.notes}</div>
+                <div style="margin-top: 5px; white-space: pre-line;">${window.JVHtml.escape(i.notes)}</div>
               </div>
             `
                 : ""

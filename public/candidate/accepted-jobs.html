@@ -136,28 +136,27 @@
 
         const appsHTML = [];
         for (const a of apps) {
-          const job = await window.DB.getJobById(a.jobId);
-          if (job) {
+          const title = a.jobTitle || "Tin tuyển dụng đã đóng";
+          const canViewJob = a.jobStatus === "active";
             appsHTML.push(`
               <div class="card animate-fade-up" style="padding: 24px; border-left: 4px solid var(--success);">
                 <div class="flex-between mb-2">
                   <div>
-                    <h3 style="margin-bottom:4px">${job.title}</h3>
-                    <p style="color:var(--primary); font-weight:600">${window.App.profileLink("company", job.companyId, job.companyName)}</p>
+                    <h3 style="margin-bottom:4px">${window.JVHtml.escape(title)}${a.jobStatus === "closed" ? ' <span class="badge badge-neutral">Tin đã đóng</span>' : ""}</h3>
+                    <p style="color:var(--primary); font-weight:600">${window.App.profileLink("company", a.companyId, a.companyName)}</p>
                   </div>
                   <span class="badge badge-success"><i class="fa-solid fa-circle-check"></i> Đã trúng tuyển</span>
                 </div>
                 <div style="font-size: 0.9rem; color: var(--text-light); margin-bottom: 16px;">
-                  <div><i class="fa-solid fa-location-dot"></i> ${job.location} &nbsp;·&nbsp; <i class="fa-solid fa-money-bill-wave"></i> ${job.salary}</div>
+                  <div><i class="fa-solid fa-location-dot"></i> ${window.JVHtml.escape(a.location || "Chưa cập nhật")}</div>
                   <div style="margin-top: 4px;"><i class="fa-solid fa-calendar-day"></i> Ngày nhận: ${window.App.formatDate(a.updatedAt || a.appliedAt)}</div>
                 </div>
                 <div class="flex" style="gap: 10px;">
-                  <button class="btn btn-sm btn-primary" onclick="window.App.viewJob('${job.id}')">Xem chi tiết</button>
-                  <button onclick="window.App.openChat('${job.createdBy}')" class="btn btn-sm btn-info"><i class="fa-solid fa-comments"></i> Liên hệ nhà tuyển dụng</button>
+                  ${canViewJob ? `<button class="btn btn-sm btn-primary" onclick="window.App.viewJob('${window.JVHtml.id(a.jobId)}')">Xem chi tiết</button>` : ""}
+                  <button onclick="window.App.openChat('${window.JVHtml.id(a.recruiterId)}')" class="btn btn-sm btn-info"><i class="fa-solid fa-comments"></i> Liên hệ nhà tuyển dụng</button>
                 </div>
               </div>
             `);
-          }
         }
         
         container.innerHTML = appsHTML.join("");

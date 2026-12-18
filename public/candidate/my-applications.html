@@ -166,12 +166,12 @@
         }
 
         window.cancelApplication = async (appId) => {
-          if (!confirm("Bạn có chắc chắn muốn hủy ứng tuyển công việc này?")) return;
+          if (!(await window.JVDialog.confirm("Bạn có chắc chắn muốn hủy ứng tuyển công việc này?", { title: "Hủy ứng tuyển", confirmText: "Hủy ứng tuyển" }))) return;
           try {
             await window.DB.deleteApplication(appId);
-            alert("Đã hủy ứng tuyển thành công.");
+            Toast.success("Đã hủy ứng tuyển thành công.");
           } catch (error) {
-            alert("Lỗi khi hủy ứng tuyển: " + error.message);
+            Toast.error("Lỗi khi hủy ứng tuyển: " + error.message);
           }
         };
 
@@ -185,18 +185,17 @@
 
           const rows = [];
           for (const a of filtered) {
-             const job = await window.DB.getJobById(a.jobId);
              const jobClosed = a.jobStatus === "closed";
-             const displayedJobTitle = job?.title || a.jobTitle || (jobClosed ? "Tin đã đóng" : "Tin không còn hiển thị");
-             const companyId = job?.companyId || a.companyId;
-             const companyName = job?.companyName || a.companyName;
+             const displayedJobTitle = a.jobTitle || (jobClosed ? "Tin đã đóng" : "Tin không còn hiển thị");
+             const companyId = a.companyId;
+             const companyName = a.companyName;
              const [label, cls] = statusMap[a.status] || ["Chưa rõ", "badge-neutral"];
              let extraInfo = "";
 
              if (a.interviewStatus && ["scheduled", "confirmed", "declined"].includes(a.interviewStatus)) {
                const interview = await window.DB.getInterviewByApplication(a.id);
                if (interview) {
-                 extraInfo = `<div class="interview-info"><i class="fa-solid fa-clock"></i> ${interview.date} · ${interview.time} (${interview.type})</div>`;
+                 extraInfo = `<div class="interview-info"><i class="fa-solid fa-clock"></i> ${escapeHtml(interview.date)} · ${escapeHtml(interview.time)} (${escapeHtml(interview.type)})</div>`;
                }
              }
 
@@ -207,8 +206,8 @@
                 <td data-label="Ngày nộp">${window.App.formatDate(a.appliedAt)}</td>
                 <td data-label="Trạng thái"><span class="badge ${cls}">${label}</span>${jobClosed ? '<div class="cv-meta" style="margin:6px 0 0">Tin tuyển dụng này đã đóng</div>' : ''}</td>
                 <td data-label="Hành động">
-                  ${job && !jobClosed ? `<button onclick="window.location.href='../job-detail.html?id=${job.id}'" class="btn btn-sm btn-ghost">Xem tin</button>` : ""}
-                  ${["applied", "reviewing", "interview_invited", "interviewed", "offered", "offer_accepted"].includes(a.status) ? `<button onclick="window.cancelApplication('${a.id}')" class="btn btn-sm btn-danger"><i class="fa-solid fa-arrow-rotate-left"></i> Rút hồ sơ</button>` : ""}
+                  ${a.jobStatus === "active" ? `<button onclick="window.location.href='../job-detail.html?id=${window.JVHtml.id(a.jobId)}'" class="btn btn-sm btn-ghost">Xem tin</button>` : ""}
+                  ${["applied", "reviewing", "interview_invited", "interviewed", "offered", "offer_accepted"].includes(a.status) ? `<button onclick="window.cancelApplication('${window.JVHtml.id(a.id)}')" class="btn btn-sm btn-danger"><i class="fa-solid fa-arrow-rotate-left"></i> Rút hồ sơ</button>` : ""}
                 </td>
               </tr>
              `);
