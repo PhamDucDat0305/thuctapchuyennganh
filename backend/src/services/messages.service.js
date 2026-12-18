@@ -3,6 +3,13 @@ const MESSAGE_PAGE_SIZE = 50;
 function fail(message) { const error = new Error(message); error.status = 400; throw error; }
 function validId(value) { return typeof value === 'string' && /^[1-9]\d*$/.test(value); }
 async function conversations(user) { return repository.listConversations(user.id); }
+async function contact(user, contactId) {
+  if (!validId(String(contactId))) fail('Mã người dùng không hợp lệ');
+  if (Number(contactId) === user.id) fail('Không thể mở cuộc trò chuyện với chính mình');
+  const result = await repository.findChatContact(contactId);
+  if (!result) { const error = new Error('Không tìm thấy tài khoản đang hoạt động'); error.status = 404; throw error; }
+  return result;
+}
 async function conversation({ user, contactId, query }) {
   if (!validId(contactId)) fail('Mã người dùng không hợp lệ');
   const hasBeforeId = query.beforeId !== undefined; const hasBeforeTimestamp = query.beforeTimestamp !== undefined;
@@ -30,4 +37,4 @@ async function markRead(user, contactId) {
   if (!validId(contactId)) fail('Mã người dùng không hợp lệ');
   return { ok: true, affected: await repository.markRead(user.id, contactId) };
 }
-module.exports = { conversations, conversation, send, markRead };
+module.exports = { conversations, contact, conversation, send, markRead };

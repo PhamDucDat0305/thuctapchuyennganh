@@ -18,6 +18,7 @@
     </main>
     <script type="module" src="js/db.js"></script>
     <script type="module" src="js/auth.js"></script>
+    <script src="js/notifications.js"></script>
     <script type="module" src="js/app.js"></script>
     <script src="js/navbar.js"></script>
     <script type="module">
@@ -43,7 +44,7 @@
           const formatDate = (value) => {
             if (!value) return "";
             const date = new Date(value);
-            return Number.isNaN(date.getTime()) ? "" : `${String(date.getDate()).padStart(2, "0")}/${String(date.getMonth() + 1).padStart(2, "0")}/${date.getFullYear()}`;
+            return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", year: "numeric" });
           };
           const info = (label, value, link = "") => `<div class="company-info-item"><small>${label}</small>${value ? (link ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(value)}</a>` : `<strong>${escapeHtml(value)}</strong>`) : '<strong class="is-empty">Chưa cập nhật</strong>'}</div>`;
           const companyJobs = jobs.filter((job) => String(job.companyId) === String(company.id)).slice(0, 5);
@@ -68,7 +69,7 @@
               ${info("Ngành nghề", company.industry)}${info("Quy mô", size)}${info("Địa điểm", company.location)}${info("Website", websiteText, websiteUrl)}${info("Ngày tham gia", formatDate(company.createdAt))}
             </div></section>
             <section class="company-card company-panel"><h2>Việc làm đang tuyển</h2>
-              ${companyJobs.length ? `<div class="company-jobs">${companyJobs.map((job) => `<article class="company-job-row"><div><h3><a href="job-detail.html?id=${encodeURIComponent(job.id)}">${escapeHtml(job.title)}</a></h3><div class="company-job-meta"><span><i class="fa-solid fa-money-bill-wave"></i>${escapeHtml(formatSalary(job))}</span><span><i class="fa-solid fa-location-dot"></i>${escapeHtml(job.location || "Chưa cập nhật")}</span><span><i class="fa-regular fa-calendar"></i>Hạn: ${escapeHtml(job.expiresAt ? new Date(job.expiresAt).toLocaleDateString("vi-VN") : "Không giới hạn")}</span></div></div></article>`).join("")}</div>${jobs.filter((job) => String(job.companyId) === String(company.id)).length > 5 ? `<div style="margin-top:16px;text-align:right"><a class="company-edit-inline" href="job-list.html?companyId=${encodeURIComponent(company.id)}">Xem tất cả <i class="fa-solid fa-arrow-right"></i></a></div>` : ""}` : '<p class="company-profile-error">Hiện công ty chưa có tin tuyển dụng nào.</p>'}
+              ${companyJobs.length ? `<div class="company-jobs">${companyJobs.map((job) => `<article class="company-job-row"><div><h3><a href="job-detail.html?id=${encodeURIComponent(job.id)}">${escapeHtml(job.title)}</a></h3><div class="company-job-meta"><span><i class="fa-solid fa-money-bill-wave"></i>${escapeHtml(formatSalary(job))}</span><span><i class="fa-solid fa-location-dot"></i>${escapeHtml(job.location || "Chưa cập nhật")}</span><span><i class="fa-regular fa-calendar"></i>Hạn: ${escapeHtml(job.expiresAt ? window.App.formatDate(job.expiresAt) : "Không giới hạn")}</span></div></div></article>`).join("")}</div>${jobs.filter((job) => String(job.companyId) === String(company.id)).length > 5 ? `<div style="margin-top:16px;text-align:right"><a class="company-edit-inline" href="job-list.html?companyId=${encodeURIComponent(company.id)}">Xem tất cả <i class="fa-solid fa-arrow-right"></i></a></div>` : ""}` : '<p class="company-profile-error">Hiện công ty chưa có tin tuyển dụng nào.</p>'}
             </section>`;
           window.toggleCompanyDescription = function() {
             const description = document.getElementById("companyDescription");

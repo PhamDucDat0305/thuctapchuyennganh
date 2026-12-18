@@ -65,7 +65,7 @@ async function main() {
     for (const page of [
       '/', '/index.html', '/about.html', '/about', '/contact.html', '/auth.html',
       '/jobs', '/job-list.html', '/job-detail.html',
-      '/backend-login-demo.html', '/candidate/dashboard.html',
+      '/candidate/dashboard.html',
       '/employer/dashboard.html',
     ]) {
       await expectStatus(page, 200, /text\/html/);
@@ -130,3 +130,5 @@ main().catch((error) => {
   console.error('[frontend-host] FAIL:', error.stack || error.message);
   process.exitCode = 1;
 });
+
+

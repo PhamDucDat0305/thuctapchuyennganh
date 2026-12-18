@@ -267,7 +267,7 @@ const Auth = {
     }
 
     if (allowedRoles && !allowedRoles.includes(user.role)) {
-      alert("Bạn không có quyền truy cập trang này!");
+      window.JVToast?.error("Bạn không có quyền truy cập trang này!");
       window.location.href = indexPath;
       return null;
     }

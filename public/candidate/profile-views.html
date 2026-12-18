@@ -157,7 +157,7 @@
           list.innerHTML = views.map((view) => `<tr>
             <td><strong>${window.App.profileLink("company", view.companyId, view.companyName || 'Nhà tuyển dụng')}</strong></td>
             <td>${escapeHtml(view.industry || 'Chưa cập nhật')}</td>
-            <td>${new Date(view.viewedAt).toLocaleString('vi-VN')}</td>
+            <td>${window.App.formatDateTime(view.viewedAt)}</td>
           </tr>`).join('');
         } catch (error) {
           console.error('Không tải được lượt xem hồ sơ:', error);

@@ -127,7 +127,7 @@
                   margin-top: 4px;
                 "
               >
-                support@jobviet.vn
+                <a href="mailto:jobviet.system@gmail.com">jobviet.system@gmail.com</a>
               </p>
             </div>
             <div class="card text-center">
@@ -167,39 +167,46 @@
           </div>
           <div class="card" style="padding: 32px">
             <h3 style="margin-bottom: 20px">Gửi tin nhắn</h3>
-            <form onsubmit="submitContact(event)">
+            <form id="contactForm" onsubmit="submitContact(event)">
               <div class="form-row">
                 <div class="form-group">
                   <label class="form-label">Họ tên</label
                   ><input
+                    name="fullName"
                     class="form-input"
                     required
+                    maxlength="150"
                     placeholder="Nguyễn Văn A"
                   />
                 </div>
                 <div class="form-group">
                   <label class="form-label">Email</label
                   ><input
+                    name="email"
                     type="email"
                     class="form-input"
                     required
+                    maxlength="255"
                     placeholder="email@example.com"
                   />
                 </div>
               </div>
               <div class="form-group">
                 <label class="form-label">Chủ đề</label
-                ><input class="form-input" required placeholder="Nhập chủ đề" />
+                ><input name="subject" class="form-input" required maxlength="200" placeholder="Nhập chủ đề" />
               </div>
               <div class="form-group">
                 <label class="form-label">Nội dung</label
                 ><textarea
+                  name="message"
                   class="form-textarea"
                   required
+                  maxlength="5000"
                   placeholder="Nhập nội dung tin nhắn..."
                 ></textarea>
               </div>
               <button
+                id="contactSubmitButton"
                 type="submit"
                 class="btn btn-primary btn-large"
                 style="width: 100%"
@@ -214,13 +221,29 @@
     </div>
 
     <script type="module" src="js/auth.js"></script>
+    <script src="js/notifications.js"></script>
     <script type="module" src="js/app.js"></script>
     <script src="js/navbar.js"></script>
     <script>
-      function submitContact(event) {
+      async function submitContact(event) {
         event.preventDefault();
-        alert("Cảm ơn bạn đã liên hệ! Chúng tôi sẽ phản hồi sớm nhất có thể.");
-        event.target.reset();
+        const form = event.currentTarget;
+        const button = document.getElementById("contactSubmitButton");
+        const formData = new FormData(form);
+        const data = Object.fromEntries(formData.entries());
+        button.disabled = true;
+        try {
+          await window.JVApi.request("/contact", {
+            method: "POST",
+            body: JSON.stringify(data),
+          });
+          window.JVToast.success("Đã gửi liên hệ đến JobViệt. Chúng tôi sẽ phản hồi sớm nhất có thể.");
+          form.reset();
+        } catch (error) {
+          window.JVToast.error(error.message || "Không gửi được liên hệ. Vui lòng thử lại sau.");
+        } finally {
+          button.disabled = false;
+        }
       }
     </script>
   </body>

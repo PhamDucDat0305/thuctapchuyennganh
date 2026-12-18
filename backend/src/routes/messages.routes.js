@@ -14,6 +14,7 @@ const limitMessageSend = rateLimit({
   message: 'Bạn đang gửi tin quá nhanh. Vui lòng thử lại sau.',
 });
 router.get('/conversations', asyncHandler(controller.conversations));
+router.get('/contact/:contactId', asyncHandler(controller.contact));
 router.get('/conversation/:contactId', asyncHandler(controller.conversation));
 router.post('/', limitMessageSend, asyncHandler(controller.send));
 router.patch('/read/:contactId', asyncHandler(controller.markRead));

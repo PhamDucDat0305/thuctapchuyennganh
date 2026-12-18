@@ -1,4 +1,3 @@
-// Chuyển API callback của express-session sang Promise.
 function regenerateSession(req) {
   return new Promise((resolve, reject) => {
     req.session.regenerate((err) => (err ? reject(err) : resolve()));

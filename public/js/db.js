@@ -553,6 +553,17 @@ window.DB = {
 
   /* ================= MESSAGES ================= */
 
+  /** Fetch the minimal active account details needed to start a chat. */
+  async getChatContactById(contactId) {
+    if (!contactId) return null;
+    try {
+      return await apiRequest(`/messages/contact/${encodeURIComponent(contactId)}`);
+    } catch (error) {
+      if (error.status === 404) return null;
+      throw error;
+    }
+  },
+
   /** Fetch chat history from the SQL Server API. */
   async getMessages(userId, contactId, cursor = null) {
     const query = cursor

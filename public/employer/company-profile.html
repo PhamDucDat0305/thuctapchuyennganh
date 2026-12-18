@@ -126,7 +126,7 @@
         const formatDate = (value) => {
           if (!value) return "";
           const date = new Date(value);
-          return Number.isNaN(date.getTime()) ? "" : `${String(date.getDate()).padStart(2, "0")}/${String(date.getMonth() + 1).padStart(2, "0")}/${date.getFullYear()}`;
+          return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", year: "numeric" });
         };
         const missing = [
           ["description", "Giới thiệu công ty", company.description],
@@ -165,7 +165,7 @@
             ${info("Ngành nghề", company.industry)}${info("Quy mô", size)}${info("Địa điểm", company.location)}${info("Website", websiteText, websiteUrl)}${info("Ngày tham gia", formatDate(company.createdAt))}
           </div></section>
           <section class="company-card company-panel"><h2>Việc làm đang tuyển</h2>
-            ${companyJobs.length ? `<div class="company-jobs">${companyJobs.slice(0, 5).map((job) => `<article class="company-job-row"><div><h3><a href="../job-detail.html?id=${encodeURIComponent(job.id)}">${escapeHtml(job.title)}</a></h3><div class="company-job-meta"><span><i class="fa-solid fa-money-bill-wave"></i>${escapeHtml(formatSalary(job))}</span><span><i class="fa-solid fa-location-dot"></i>${escapeHtml(job.location || "Chưa cập nhật")}</span><span><i class="fa-regular fa-calendar"></i>Hạn: ${escapeHtml(job.expiresAt ? new Date(job.expiresAt).toLocaleDateString("vi-VN") : "Không giới hạn")}</span></div></div></article>`).join("")}</div>${companyJobs.length > 5 ? `<div style="margin-top:16px;text-align:right"><a class="company-edit-inline" href="../job-list.html?companyId=${encodeURIComponent(company.id)}">Xem tất cả <i class="fa-solid fa-arrow-right"></i></a></div>` : ""}` : '<p class="company-profile-error">Hiện công ty chưa có tin tuyển dụng nào.</p>'}
+            ${companyJobs.length ? `<div class="company-jobs">${companyJobs.slice(0, 5).map((job) => `<article class="company-job-row"><div><h3><a href="../job-detail.html?id=${encodeURIComponent(job.id)}">${escapeHtml(job.title)}</a></h3><div class="company-job-meta"><span><i class="fa-solid fa-money-bill-wave"></i>${escapeHtml(formatSalary(job))}</span><span><i class="fa-solid fa-location-dot"></i>${escapeHtml(job.location || "Chưa cập nhật")}</span><span><i class="fa-regular fa-calendar"></i>Hạn: ${escapeHtml(job.expiresAt ? window.App.formatDate(job.expiresAt) : "Không giới hạn")}</span></div></div></article>`).join("")}</div>${companyJobs.length > 5 ? `<div style="margin-top:16px;text-align:right"><a class="company-edit-inline" href="../job-list.html?companyId=${encodeURIComponent(company.id)}">Xem tất cả <i class="fa-solid fa-arrow-right"></i></a></div>` : ""}` : '<p class="company-profile-error">Hiện công ty chưa có tin tuyển dụng nào.</p>'}
           </section>
           <section class="company-card company-panel"><h2>Độ hoàn thiện hồ sơ</h2><p class="company-completion-summary">${progress}% hoàn thiện</p><div class="company-progress"><span style="width:${progress}%"></span></div>
             ${missing.length ? `<div class="company-missing-list">${missing.map(([id, label]) => `<div class="company-missing-item"><span>${escapeHtml(label)} chưa được bổ sung</span><a href="edit-company.html#${id}">Bổ sung</a></div>`).join("")}</div>` : "<p style=\"margin-top:12px;color:var(--text-light)\">Hồ sơ công ty đã có đủ thông tin cơ bản.</p>"}

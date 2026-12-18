@@ -66,7 +66,7 @@
           const skills = Array.isArray(candidate.skills) ? candidate.skills : [];
           container.innerHTML = `
             <div class="flex" style="gap:16px;align-items:center;margin-bottom:24px">
-              <div class="avatar" style="width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,var(--primary),#38bdf8);display:flex;align-items:center;justify-content:center;font-weight:bold;color:white;font-size:1.5rem">${escapeHtml(candidate.fullName?.[0] || 'U')}</div>
+              <div class="avatar" style="width:64px;height:64px;border-radius:50%;overflow:hidden"><img src="/avt/images.jpg" alt="Ảnh đại diện" style="width:100%;height:100%;object-fit:cover"></div>
               <div><h2>${escapeHtml(candidate.fullName || 'Ứng viên')}</h2><p style="color:var(--text-light)">${escapeHtml(candidate.title || 'Chưa cập nhật chức danh')}</p></div>
             </div>
             <div class="grid grid-2" style="gap:16px;margin-bottom:20px">
@@ -79,7 +79,7 @@
               ${skills.length ? skills.map((skill) => `<span class="badge badge-neutral">${escapeHtml(skill)}</span>`).join('') : '<span>Chưa cập nhật kỹ năng</span>'}
             </div></div>
             <div class="flex" style="gap:10px;margin-top:24px">
-              <button class="btn btn-primary" onclick="window.App.openChat('${candidate.id}')"><i class="fa-solid fa-comment"></i> Nhắn tin</button>
+              <button class="btn btn-primary" onclick="window.App.openChat('${window.JVHtml.id(candidate.id)}')"><i class="fa-solid fa-comment"></i> Nhắn tin</button>
               <a class="btn btn-outline" href="applicants.html">Quay lại danh sách</a>
             </div>`;
         } catch (error) {

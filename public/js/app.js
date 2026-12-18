@@ -6,6 +6,14 @@ function escapeChatHtml(value) {
   })[char]);
 }
 
+window.JVHtml = {
+  escape: escapeChatHtml,
+  id(value) {
+    const id = String(value ?? "");
+    return /^[1-9]\d*$/.test(id) ? id : "";
+  },
+};
+
 /**
  * BadgeNotifier Module
  * Handles notification badges for different user roles
@@ -195,9 +203,9 @@ window.App = {
       }
     }
 
-    const initials = user.fullName
-      ? user.fullName.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase()
-      : "U";
+    const sidebarAvatar = role === "employer" && companyLogo
+      ? companyLogo
+      : (user.avatar || "/avt/images.jpg");
     
     const roleLabels = {
       admin: "Quản trị viên",
@@ -205,6 +213,7 @@ window.App = {
       candidate: "Ứng viên"
     };
 
+    const safeRole = Object.hasOwn(roleLabels, user.role) ? user.role : role;
     const badgeCounts = await BadgeNotifier.getAllCounts(user.id, role);
     window.dispatchEvent(new CustomEvent("jv:badge-counts", { detail: { userId: user.id, counts: badgeCounts } }));
     const renderBadge = (key) => {
@@ -226,10 +235,10 @@ window.App = {
       <div class="sidebar-menu">${menuHTML}</div>
       <div class="sidebar-footer">
         <div class="sidebar-user">
-          <div class="avatar">${initials}</div>
+          <div class="avatar"><img src="${escapeChatHtml(sidebarAvatar)}" alt="Ảnh đại diện" onerror="this.onerror=null;this.src='/avt/images.jpg'"></div>
           <div class="user-info">
-            <div class="user-name">${user.fullName}</div>
-            <div class="user-role">${roleLabels[user.role]}</div>
+            <div class="user-name">${escapeChatHtml(user.fullName)}</div>
+            <div class="user-role">${roleLabels[safeRole] || "Người dùng"}</div>
           </div>
           <button onclick="Auth.logout()" title="Đăng xuất" class="btn-logout-sidebar"><i class="fa-solid fa-right-from-bracket"></i></button>
         </div>
@@ -242,7 +251,7 @@ window.App = {
         const image = document.createElement("img");
         image.src = companyLogo;
         image.alt = "Logo công ty";
-        image.onerror = () => image.remove();
+        image.onerror = () => { image.onerror = null; image.src = "/avt/images.jpg"; };
         avatar.replaceChildren(image);
       }
     }
@@ -564,18 +573,19 @@ window.App = {
   },
 
   _jobCardTemplate(job) {
+    const jobId = window.JVHtml.id(job.id);
     return `
       <div class="job-card animate-fade-up">
         <div class="job-card-header">
-          <div class="job-title">${job.title}</div>
+          <div class="job-title">${escapeChatHtml(job.title)}</div>
           <div class="job-company">${this.profileLink("company", job.companyId, job.companyName)}</div>
         </div>
         <div class="job-meta">
-          <span><i class="fa-solid fa-location-dot text-danger"></i> ${job.location}</span>
-          <span><i class="fa-solid fa-money-bill-wave text-success"></i> ${job.salary}</span>
+          <span><i class="fa-solid fa-location-dot text-danger"></i> ${escapeChatHtml(job.location)}</span>
+          <span><i class="fa-solid fa-money-bill-wave text-success"></i> ${escapeChatHtml(job.salary)}</span>
         </div>
         <div class="job-actions">
-          <button onclick="App.viewJob('${job.id}')" class="btn btn-sm btn-primary">Xem chi tiết</button>
+          <button onclick="App.viewJob('${jobId}')" class="btn btn-sm btn-primary">Xem chi tiết</button>
         </div>
       </div>
     `;
@@ -645,7 +655,7 @@ window.App = {
     }
 
     if (role && user.role !== role) {
-      alert(`Trang này dành cho ${role === "candidate" ? "Ứng viên" : "Nhà tuyển dụng"}!`);
+      window.JVToast.warning(`Trang này dành cho ${role === "candidate" ? "Ứng viên" : "Nhà tuyển dụng"}!`);
       return;
     }
 
@@ -701,7 +711,7 @@ window.App = {
     if (hours < 24) return `${hours} giờ trước`;
     const days = Math.floor(hours / 24);
     if (days < 30) return `${days} ngày trước`;
-    return new Date(dateStr).toLocaleDateString("vi-VN");
+    return new Date(dateStr).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
   },
 
   formatDate(dateStr) {
@@ -709,6 +719,18 @@ window.App = {
       day: "2-digit",
       month: "2-digit",
       year: "numeric",
+      timeZone: "Asia/Ho_Chi_Minh",
+    });
+  },
+
+  formatDateTime(dateStr) {
+    return new Date(dateStr).toLocaleString("vi-VN", {
+      timeZone: "Asia/Ho_Chi_Minh",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
     });
   },
 
@@ -887,10 +909,9 @@ window.App = {
   },
 
   _convItemTemplate(c) {
-    const initials = c.contact.fullName ? c.contact.fullName.split(" ").map(n => n[0]).join("").slice(0, 2).toUpperCase() : "U";
     return `
       <div class="w-conv-item" onclick="App.openChat('${c.contact.id}')">
-        <div class="w-avatar">${initials}</div>
+        <div class="w-conv-avatar"><img src="/avt/images.jpg" alt="Ảnh đại diện"></div>
         <div class="w-info">
           <div class="w-name">${escapeChatHtml(c.contact.fullName || 'User')}</div>
           <div class="w-preview ${c.unreadCount > 0 ? 'unread' : ''}">${c.lastMessage ? escapeChatHtml(c.lastMessage.content) : '...'}</div>
@@ -917,7 +938,7 @@ window.App = {
     let contact;
     let messages;
     try {
-      contact = this._chatContacts?.get(String(contactId)) || await window.DB.getUserById(contactId);
+      contact = this._chatContacts?.get(String(contactId)) || await window.DB.getChatContactById(contactId);
       messages = await window.DB.getMessages(user.id, contactId);
       if (!contact) throw new Error("Không tìm thấy tài khoản đang trò chuyện.");
     } catch (error) {

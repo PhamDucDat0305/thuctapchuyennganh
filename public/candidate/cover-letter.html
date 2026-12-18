@@ -145,7 +145,7 @@
         form.scrollIntoView({ behavior: "smooth", block: "start" });
       }
       window.editCoverLetter = async (id) => { try { const letter = (await window.DB.getCoverLetters()).find((item) => String(item.id) === String(id)); if (letter) openForm(letter); } catch (e) { Toast.error(e.message); } };
-      window.deleteCoverLetter = async (id) => { if (!confirm("Xóa cover letter này?")) return; try { await window.DB.deleteCoverLetter(id); Toast.success("Đã xóa cover letter."); renderLetters(); } catch (e) { Toast.error(e.message || "Không xóa được."); } };
+      window.deleteCoverLetter = async (id) => { if (!(await window.JVDialog.confirm("Xóa cover letter này?", { title: "Xóa thư xin việc", confirmText: "Xóa" }))) return; try { await window.DB.deleteCoverLetter(id); Toast.success("Đã xóa cover letter."); renderLetters(); } catch (e) { Toast.error(e.message || "Không xóa được."); } };
       document.getElementById("newCoverLetter").addEventListener("click", () => openForm());
       document.getElementById("cancelCoverLetter").addEventListener("click", () => { form.reset(); form.hidden = true; editingId = null; });
       form.addEventListener("submit", async (event) => {

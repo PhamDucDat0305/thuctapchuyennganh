@@ -111,7 +111,7 @@
       window.App.renderSidebar("employer", "saved_candidates");
       const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
       window.removeSaved = async (id) => {
-        if (!confirm("Bỏ lưu ứng viên này?")) return;
+        if (!(await window.JVDialog.confirm("Bỏ lưu ứng viên này?", { title: "Bỏ lưu ứng viên", confirmText: "Bỏ lưu" }))) return;
         try { await window.DB.unsaveCandidate(id); Toast.success("Đã bỏ lưu ứng viên."); await render(); }
         catch (error) { Toast.error(error.message || "Không bỏ lưu được ứng viên."); }
       };
@@ -127,7 +127,7 @@
           container.innerHTML = savedList.map((candidate) => `
             <article class="card animate-fade-up" id="card-${candidate.id}">
               <div class="flex" style="gap:16px;margin-bottom:16px">
-                <div class="avatar" style="width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold;color:white;background:var(--primary)">${escapeHtml((candidate.fullName || "U").slice(0,1))}</div>
+                <div class="avatar" style="width:50px;height:50px;border-radius:50%;overflow:hidden;flex-shrink:0"><img src="/avt/images.jpg" alt="Ảnh đại diện" style="width:100%;height:100%;object-fit:cover"></div>
                 <div><h3>${window.App.profileLink("candidate", candidate.id, candidate.fullName || "Ứng viên")}</h3><p style="color:var(--text-light)">${escapeHtml(candidate.title || "Ứng viên")}</p></div>
               </div>
               <div style="font-size:.9rem;color:var(--text-light);margin-bottom:20px">Đã lưu: ${window.App.formatDate(candidate.savedAt)}<br>Kinh nghiệm: ${escapeHtml(candidate.experience || "Chưa cập nhật")}<br>Địa điểm: ${escapeHtml(candidate.location || "Chưa cập nhật")}</div>

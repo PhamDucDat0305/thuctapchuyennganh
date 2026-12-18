@@ -44,4 +44,15 @@ async function sendOTPEmail(to, otp) {
   });
 }
 
-module.exports = { sendOTPEmail };
+async function sendContactEmail({ fullName, email, subject, message }) {
+  if (!transporter) transporter = createMailTransporter();
+  await transporter.sendMail({
+    from: `"JobViệt" <${process.env.SMTP_USER}>`,
+    to: "jobviet.system@gmail.com",
+    replyTo: { name: fullName, address: email },
+    subject: `Liên hệ JobViệt: ${subject}`,
+    text: `Họ tên: ${fullName}\nEmail: ${email}\nChủ đề: ${subject}\n\nNội dung:\n${message}`,
+  });
+}
+
+module.exports = { sendOTPEmail, sendContactEmail };

@@ -111,7 +111,7 @@
           "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
         })[char]);
         const formatDeadline = (value) => value
-          ? new Date(value).toLocaleString("vi-VN", { dateStyle: "long", timeStyle: "short" })
+          ? new Date(value).toLocaleString("vi-VN", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" })
           : "Không giới hạn";
         const displayValue = (value) => escapeHtml(value || "Chưa cập nhật");
 
@@ -198,7 +198,7 @@
               </div>
               <div class="form-group">
                 <label class="form-label" for="cvFileId">CV đã tải lên (không bắt buộc)</label>
-                <select class="form-input" id="cvFileId"><option value="">Không chọn CV đã tải lên</option>${candidateCvs.filter((cv) => cv.isAvailable !== false).map((cv) => `<option value="${cv.id}" ${cv.isDefault ? "selected" : ""}>${escapeHtml(cv.title)} · ${escapeHtml(cv.originalName)}</option>`).join("")}</select>
+                <select class="form-input" id="cvFileId"><option value="">Không chọn CV đã tải lên</option>${candidateCvs.filter((cv) => cv.isAvailable !== false).map((cv) => `<option value="${window.JVHtml.id(cv.id)}" ${cv.isDefault ? "selected" : ""}>${escapeHtml(cv.title)} · ${escapeHtml(cv.originalName)}</option>`).join("")}</select>
                 <p class="form-hint">Quản lý tệp tại mục “CV của tôi”.</p>
               </div>
               <div class="form-group">

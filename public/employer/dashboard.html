@@ -159,7 +159,7 @@
       function formatDate(value) {
         if (!value) return "Chưa đặt hạn";
         const date = new Date(value);
-        return Number.isNaN(date.getTime()) ? "Chưa đặt hạn" : date.toLocaleDateString("vi-VN");
+        return Number.isNaN(date.getTime()) ? "Chưa đặt hạn" : date.toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
       }
 
       function formatSalary(job) {
@@ -217,14 +217,14 @@
         const recentApps = [...allApps].sort((a, b) => new Date(b.appliedAt || 0) - new Date(a.appliedAt || 0)).slice(0, 5);
         document.getElementById("recentApps").innerHTML = recentApps.length ? recentApps.map((application) => {
           const candidateId = application.candidateId || application.applicantId;
-          return `<article class="employer-activity-row"><span class="employer-candidate-avatar">${escapeHtml((application.fullName || "U").trim().charAt(0).toUpperCase())}</span><div class="employer-activity-main"><strong>${window.App.profileLink("candidate", candidateId, application.fullName || "Ứng viên")}</strong><small>${escapeHtml(application.jobTitle || "Tin tuyển dụng")} · ${escapeHtml(window.App.timeAgo(application.appliedAt))}</small></div><span class="employer-application-status status-${escapeHtml(application.status)}">${escapeHtml(statusLabel(application.status))}</span><a class="employer-row-arrow" href="job-applicants.html?id=${encodeURIComponent(application.jobId)}" aria-label="Xem hồ sơ"><i class="fa-solid fa-arrow-up-right-from-square"></i></a></article>`;
+          return `<article class="employer-activity-row"><span class="employer-candidate-avatar"><img src="/avt/images.jpg" alt="Ảnh đại diện"></span><div class="employer-activity-main"><strong>${window.App.profileLink("candidate", candidateId, application.fullName || "Ứng viên")}</strong><small>${escapeHtml(application.jobTitle || "Tin tuyển dụng")} · ${escapeHtml(window.App.timeAgo(application.appliedAt))}</small></div><span class="employer-application-status status-${escapeHtml(application.status)}">${escapeHtml(statusLabel(application.status))}</span><a class="employer-row-arrow" href="job-applicants.html?id=${encodeURIComponent(application.jobId)}" aria-label="Xem hồ sơ"><i class="fa-solid fa-arrow-up-right-from-square"></i></a></article>`;
         }).join("") : `<div class="employer-empty-state compact"><span><i class="fa-solid fa-user-plus"></i></span><strong>Chưa có hồ sơ ứng tuyển</strong><p>Khi có ứng viên nộp hồ sơ, thông tin sẽ hiện ở đây.</p></div>`;
 
         const upcomingItems = upcoming.slice(0, 4);
         const interviewRows = await Promise.all(upcomingItems.map(async (interview) => {
           const application = await window.DB.getApplicationById(interview.applicationId);
           const interviewDate = new Date(`${interview.date}T${interview.time || "00:00"}`);
-          return `<article class="employer-interview-row"><div class="employer-interview-date"><strong>${String(interviewDate.getDate()).padStart(2, "0")}</strong><span>${interviewDate.toLocaleDateString("vi-VN", { month: "short" })}</span></div><div class="employer-activity-main"><strong>${escapeHtml(application?.fullName || "Ứng viên")}</strong><small>${escapeHtml(interview.jobTitle || "Tin tuyển dụng")} · ${escapeHtml(interview.time || "")}</small></div><span class="employer-interview-type">${interview.type === "online" ? "Trực tuyến" : "Trực tiếp"}</span></article>`;
+          return `<article class="employer-interview-row"><div class="employer-interview-date"><strong>${interviewDate.toLocaleDateString("vi-VN", { day: "2-digit", timeZone: "Asia/Ho_Chi_Minh" })}</strong><span>${interviewDate.toLocaleDateString("vi-VN", { month: "short", timeZone: "Asia/Ho_Chi_Minh" })}</span></div><div class="employer-activity-main"><strong>${escapeHtml(application?.fullName || "Ứng viên")}</strong><small>${escapeHtml(interview.jobTitle || "Tin tuyển dụng")} · ${escapeHtml(interview.time || "")}</small></div><span class="employer-interview-type">${interview.type === "online" ? "Trực tuyến" : "Trực tiếp"}</span></article>`;
         }));
         document.getElementById("upcomingInterviews").innerHTML = interviewRows.length ? interviewRows.join("") : `<div class="employer-empty-state compact"><span><i class="fa-regular fa-calendar"></i></span><strong>Chưa có lịch phỏng vấn</strong><p>Lịch hẹn đã xác nhận sẽ xuất hiện tại đây.</p></div>`;
 

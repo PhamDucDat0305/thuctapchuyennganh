@@ -256,6 +256,7 @@
             .map((job) => {
               const saved = savedJobIds.has(job.id);
               const logo = logos[job.title.length % logos.length];
+              const jobId = window.JVHtml.id(job.id);
               return `
             <div class="job-card animate-fade-up">
               <div class="job-header">
@@ -264,7 +265,7 @@
                   <div class="job-title">${highlightText(job.title)}</div>
                   <div class="job-company">${window.App.profileLink("company", job.companyId, job.companyName)}</div>
                 </div>
-                ${user && user.role === "candidate" ? `<button class="save-btn ${saved ? "saved" : ""}" onclick="toggleSave('${job.id}', this)" title="${saved ? "Bỏ lưu" : "Lưu việc làm"}"><i class="fa-${saved ? "solid" : "regular"} fa-heart"></i></button>` : ""}
+                ${user && user.role === "candidate" ? `<button class="save-btn ${saved ? "saved" : ""}" onclick="toggleSave('${jobId}', this)" title="${saved ? "Bỏ lưu" : "Lưu việc làm"}"><i class="fa-${saved ? "solid" : "regular"} fa-heart"></i></button>` : ""}
               </div>
               <div class="job-meta">
                 <span><i class="fa-solid fa-location-dot text-danger"></i> ${escapeHtml(job.location)}</span>
@@ -277,7 +278,7 @@
                 <span class="badge badge-neutral">${escapeHtml(job.experience)}</span>
               </div>
               <div class="job-actions">
-                <a href="job-detail.html?id=${job.id}" class="btn btn-sm btn-primary">Xem chi tiết</a>
+                <a href="job-detail.html?id=${jobId}" class="btn btn-sm btn-primary">Xem chi tiết</a>
                 <div class="flex" style="gap:16px;font-size:.82rem;color:var(--text-muted)">
                   <span><i class="fa-solid fa-eye text-warning"></i> ${job.views || 0}</span>
                   <span><i class="fa-solid fa-calendar-days text-indigo"></i> ${window.App.timeAgo(job.createdAt)}</span>

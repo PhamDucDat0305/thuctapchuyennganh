@@ -5,7 +5,7 @@ const inviteIncludes = [
   {
     model: User,
     as: 'employer',
-    attributes: [],
+    attributes: ['id', 'fullName'],
     required: false,
     include: [{
       model: Company,
@@ -47,6 +47,7 @@ function toInviteResponse(row) {
     updatedAt: row.updatedAt,
     companyId: company ? Number(company.id) : null,
     companyName: company?.name ?? null,
+    employerName: row.employer?.fullName ?? null,
     jobTitle: job?.title ?? null,
   };
 }

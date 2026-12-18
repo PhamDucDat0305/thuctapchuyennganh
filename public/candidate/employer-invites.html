@@ -134,7 +134,7 @@
       })[char]);
 
       function formatDate(value) {
-        return value ? new Date(value).toLocaleDateString("vi-VN") : "—";
+        return value ? window.App.formatDate(value) : "—";
       }
 
       async function renderInvites() {

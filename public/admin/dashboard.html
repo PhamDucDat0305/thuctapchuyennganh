@@ -17,9 +17,10 @@
     <section id="jobs" class="admin-section" hidden><h1>Quản lý tin tuyển dụng</h1><div class="admin-tools"><input id="jobSearch" placeholder="Tìm tên tin hoặc công ty"><button data-reload="jobs">Tìm kiếm</button></div><div id="jobTable"></div></section>
     <section id="companies" class="admin-section" hidden><h1>Quản lý công ty</h1><div class="admin-tools"><input id="companySearch" placeholder="Tìm công ty, ngành hoặc email"><button data-reload="companies">Tìm kiếm</button></div><div id="companyTable"></div></section>
     <section id="reports" class="admin-section" hidden><h1>Phản ánh tin tuyển dụng</h1><div class="admin-tools"><select id="reportStatus"><option value="">Tất cả trạng thái</option><option value="new">Mới</option><option value="reviewing">Đang xem xét</option><option value="resolved">Đã xử lý</option><option value="dismissed">Không vi phạm</option></select><button data-reload="reports">Lọc</button></div><div id="reportTable"></div></section>
-    <section id="audit" class="admin-section" hidden><h1>Nhật ký hoạt động Admin</h1><div id="auditTable"></div></section>
+    <section id="audit" class="admin-section" hidden><h1>Nhật ký thao tác quan trọng</h1><div class="admin-tools audit-tools"><input id="auditSearch" type="search" placeholder="Tìm admin, lý do, đối tượng"><select id="auditAction"><option value="">Tất cả thao tác quan trọng</option><option value="user.lock">Khóa tài khoản</option><option value="user.unlock">Mở khóa tài khoản</option><option value="job.hidden">Ẩn tin</option><option value="job.visible">Hiện tin</option><option value="company.suspended">Khóa công ty</option><option value="company.active">Mở khóa công ty</option><option value="job_report.reviewing">Đang xem xét phản ánh</option><option value="job_report.resolved">Đã xử lý phản ánh</option><option value="job_report.dismissed">Bỏ qua phản ánh</option></select><label>Từ <input id="auditFrom" type="date" aria-label="Từ ngày"></label><label>Đến <input id="auditTo" type="date" aria-label="Đến ngày"></label><button id="auditFilter">Lọc</button></div><div id="auditTable"></div><div class="audit-pagination"><span id="auditPageInfo"></span><div><button id="auditPrev" type="button">Trước</button><button id="auditNext" type="button">Sau</button></div></div></section>
     <p id="adminNotice" class="admin-notice" role="status"></p>
   </main>
+  <script src="../js/notifications.js"></script>
   <script type="module">
     import { apiRequest } from "../js/api.js";
     import "../js/auth.js";
@@ -27,8 +28,29 @@
     if (user) document.getElementById("adminName").textContent = user.fullName || user.email;
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    const formatDateTime = (value) => {
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("vi-VN", {
+        timeZone: "Asia/Ho_Chi_Minh",
+        day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit",
+      });
+    };
+    const auditActionLabel = {
+      "user.lock": "Khóa tài khoản",
+      "user.unlock": "Mở khóa tài khoản",
+      "job.hidden": "Ẩn tin tuyển dụng",
+      "job.visible": "Hiện tin tuyển dụng",
+      "company.suspended": "Khóa công ty",
+      "company.active": "Mở khóa công ty",
+      "job_report.reviewing": "Đang xem xét phản ánh",
+      "job_report.resolved": "Đã xử lý phản ánh",
+      "job_report.dismissed": "Bỏ qua phản ánh",
+    };
     const notice = (text) => { $("adminNotice").textContent = text; };
     const table = (headers, rows) => `<div class="admin-table-wrap"><table><thead><tr>${headers.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${rows || `<tr><td colspan="${headers.length}">Không có dữ liệu.</td></tr>`}</tbody></table></div>`;
+    let auditPage = 1;
+    let auditPages = 1;
     const load = async (section) => {
       notice("Đang tải...");
       try {
@@ -46,13 +68,26 @@
           const d = await apiRequest(`/admin/companies?q=${encodeURIComponent($("companySearch").value)}`);
           $("companyTable").innerHTML = table(["Công ty","Ngành / địa điểm","Tài khoản chủ","Trạng thái","Thao tác"],d.items.map(x=>`<tr><td>${esc(x.name)}<small>#${x.id}</small></td><td>${esc(x.industry)} · ${esc(x.location)}</td><td>${esc(x.employerEmail)}</td><td>${esc(x.adminStatus)}</td><td><button data-action="company" data-id="${x.id}" data-value="${x.adminStatus === "suspended" ? "active":"suspended"}" class="admin-action">${x.adminStatus === "suspended"?"Mở khóa":"Khóa công ty"}</button></td></tr>`).join(""));
         } else if (section === "audit") {
-          const d = await apiRequest("/admin/audit-logs");
-          $("auditTable").innerHTML = table(["Thời gian","Admin","Hành động","Đối tượng","Lý do"],d.items.map(x=>`<tr><td>${new Date(x.createdAt).toLocaleString("vi-VN")}</td><td>${esc(x.adminEmail)}</td><td>${esc(x.action)}</td><td>${esc(x.targetType)} #${esc(x.targetId)}</td><td>${esc(x.reason)}</td></tr>`).join(""));
+          const params = new URLSearchParams({ page: String(auditPage), limit: "25" });
+          const q = $("auditSearch").value.trim();
+          const action = $("auditAction").value;
+          const from = $("auditFrom").value;
+          const to = $("auditTo").value;
+          if (q) params.set("q", q);
+          if (action) params.set("action", action);
+          if (from) params.set("from", from);
+          if (to) params.set("to", to);
+          const d = await apiRequest(`/admin/audit-logs?${params}`);
+          $("auditTable").innerHTML = table(["Thời gian","Admin","Hành động","Đối tượng","Lý do"],d.items.map(x=>`<tr><td>${formatDateTime(x.createdAt)}</td><td>${esc(x.adminEmail)}</td><td>${esc(auditActionLabel[x.action] || x.action)}</td><td>${esc(x.targetType)} #${esc(x.targetId)}</td><td>${esc(x.reason)}</td></tr>`).join(""));
+          auditPages = Math.max(1, Math.ceil(d.total / d.limit));
+          $("auditPageInfo").textContent = `Trang ${d.page}/${auditPages} · ${d.total} thao tác`;
+          $("auditPrev").disabled = d.page <= 1;
+          $("auditNext").disabled = d.page >= auditPages;
         } else {
           const status = $("reportStatus").value;
           const d = await apiRequest(`/admin/job-reports${status ? `?status=${encodeURIComponent(status)}` : ""}`);
           const statusText = {new:"Mới",reviewing:"Đang xem xét",resolved:"Đã xử lý",dismissed:"Không vi phạm"};
-          $("reportTable").innerHTML = table(["Tin được phản ánh","Người gửi","Nội dung","Trạng thái","Cập nhật"],d.map(x=>`<tr><td>${esc(x.jobTitle)}<small>${esc(x.companyName)} · #${x.jobId}</small></td><td>${esc(x.fullName)}<small>${esc(x.phone)} · ${esc(x.email)}</small><small>${esc(x.address)}</small></td><td class="report-content">${esc(x.content)}${x.adminNote?`<small>Ghi chú Admin: ${esc(x.adminNote)}</small>`:""}<small>${new Date(x.createdAt).toLocaleString("vi-VN")}</small></td><td>${statusText[x.status] || esc(x.status)}</td><td><select data-report-status="${x.id}"><option value="reviewing" ${x.status==="reviewing"?"selected":""}>Đang xem xét</option><option value="resolved" ${x.status==="resolved"?"selected":""}>Đã xử lý</option><option value="dismissed" ${x.status==="dismissed"?"selected":""}>Không vi phạm</option></select><button data-report-save="${x.id}" class="admin-action">Lưu</button></td></tr>`).join(""));
+          $("reportTable").innerHTML = table(["Tin được phản ánh","Người gửi","Nội dung","Trạng thái","Cập nhật"],d.map(x=>`<tr><td>${esc(x.jobTitle)}<small>${esc(x.companyName)} · #${x.jobId}</small></td><td>${esc(x.fullName)}<small>${esc(x.phone)} · ${esc(x.email)}</small><small>${esc(x.address)}</small></td><td class="report-content">${esc(x.content)}${x.adminNote?`<small>Ghi chú Admin: ${esc(x.adminNote)}</small>`:""}<small>${formatDateTime(x.createdAt)}</small></td><td>${statusText[x.status] || esc(x.status)}</td><td><select data-report-status="${x.id}"><option value="reviewing" ${x.status==="reviewing"?"selected":""}>Đang xem xét</option><option value="resolved" ${x.status==="resolved"?"selected":""}>Đã xử lý</option><option value="dismissed" ${x.status==="dismissed"?"selected":""}>Không vi phạm</option></select><button data-report-save="${x.id}" class="admin-action">Lưu</button></td></tr>`).join(""));
         }
         notice("");
       } catch (e) { notice(e.message || "Không tải được dữ liệu"); }
@@ -60,7 +95,10 @@
     let active = "overview";
     document.querySelectorAll(".admin-tabs button").forEach(b=>b.addEventListener("click",()=>{active=b.dataset.section;document.querySelectorAll(".admin-tabs button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".admin-section").forEach(x=>x.hidden=x.id!==active);load(active);}));
     document.querySelectorAll("[data-reload]").forEach(b=>b.addEventListener("click",()=>load(b.dataset.reload)));
-    document.addEventListener("click",async e=>{const reportButton=e.target.closest("[data-report-save]");if(reportButton){const id=reportButton.dataset.reportSave;const status=document.querySelector(`[data-report-status="${id}"]`).value;const adminNote=prompt("Ghi chú xử lý (không bắt buộc):") || "";try{await apiRequest(`/admin/job-reports/${id}`,{method:"PATCH",body:JSON.stringify({status,adminNote})});notice("Đã cập nhật trạng thái phản ánh.");await load(active);}catch(err){notice(err.message||"Không cập nhật được phản ánh");}return;}const b=e.target.closest("[data-action]");if(!b)return;const action=b.dataset.action,id=b.dataset.id,value=b.dataset.value;const reason=prompt("Nhập lý do thao tác (bắt buộc):");if(!reason?.trim())return;try{if(action==="user")await apiRequest(`/admin/users/${id}/lock`,{method:"PATCH",body:JSON.stringify({locked:value==="true",reason})});if(action==="job")await apiRequest(`/admin/jobs/${id}/visibility`,{method:"PATCH",body:JSON.stringify({visibility:value,reason})});if(action==="company")await apiRequest(`/admin/companies/${id}/status`,{method:"PATCH",body:JSON.stringify({status:value,reason})});notice("Đã cập nhật.");await load(active);}catch(err){notice(err.message||"Không cập nhật được");}});
+    $("auditFilter").addEventListener("click",()=>{auditPage=1;load("audit");});
+    $("auditPrev").addEventListener("click",()=>{if(auditPage>1){auditPage--;load("audit");}});
+    $("auditNext").addEventListener("click",()=>{if(auditPage<auditPages){auditPage++;load("audit");}});
+    document.addEventListener("click",async e=>{const reportButton=e.target.closest("[data-report-save]");if(reportButton){const id=reportButton.dataset.reportSave;const status=document.querySelector(`[data-report-status="${id}"]`).value;const adminNote=await window.JVDialog.prompt("Ghi chú xử lý (không bắt buộc):",{title:"Ghi chú xử lý phản ánh",confirmText:"Lưu",placeholder:"Nhập ghi chú (không bắt buộc)"});if(adminNote===null)return;try{await apiRequest(`/admin/job-reports/${id}`,{method:"PATCH",body:JSON.stringify({status,adminNote})});notice("Đã cập nhật trạng thái phản ánh.");await load(active);}catch(err){notice(err.message||"Không cập nhật được phản ánh");}return;}const b=e.target.closest("[data-action]");if(!b)return;const action=b.dataset.action,id=b.dataset.id,value=b.dataset.value;const reason=await window.JVDialog.prompt("Nhập lý do thao tác (bắt buộc):",{title:"Lý do thao tác",confirmText:"Tiếp tục",placeholder:"Nhập lý do",maxLength:1000});if(reason===null||!reason.trim())return;try{if(action==="user")await apiRequest(`/admin/users/${id}/lock`,{method:"PATCH",body:JSON.stringify({locked:value==="true",reason})});if(action==="job")await apiRequest(`/admin/jobs/${id}/visibility`,{method:"PATCH",body:JSON.stringify({visibility:value,reason})});if(action==="company")await apiRequest(`/admin/companies/${id}/status`,{method:"PATCH",body:JSON.stringify({status:value,reason})});notice("Đã cập nhật.");await load(active);}catch(err){notice(err.message||"Không cập nhật được");}});
     $("logoutBtn").addEventListener("click",async()=>{await window.Auth.logout();location.href="../auth.html";});
     load("overview");
   </script>

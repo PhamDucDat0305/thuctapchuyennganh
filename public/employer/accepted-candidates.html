@@ -132,13 +132,13 @@
         container.innerHTML = '<div style="grid-column: 1/-1; text-align: center; padding: 40px;">Đang nạp danh sách...</div>';
 
         try {
-          const myJobs = await window.DB.getJobsByEmployer(user.id);
-          const myJobIds = new Set(myJobs.map((j) => j.id));
-
           const allApps = await window.DB.getApplications();
-          const acceptedApps = allApps.filter(
-            (a) => myJobIds.has(a.jobId) && ["hired", "accepted"].includes(a.status),
-          );
+          // GET /api/applications is already scoped to this employer by the backend.
+          // Use its joined job/candidate data directly so closed or hidden jobs and
+          // private candidate profiles do not make a successful hire disappear.
+          const acceptedApps = (Array.isArray(allApps) ? allApps : [])
+            .filter((application) => ["hired", "accepted"].includes(String(application.status || "").toLowerCase()))
+            .sort((a, b) => new Date(b.updatedAt || b.appliedAt) - new Date(a.updatedAt || a.appliedAt));
 
           if (!acceptedApps.length) {
             container.innerHTML = `
@@ -154,28 +154,28 @@
 
           const htmlParts = [];
           for (const a of acceptedApps) {
-            const job = await window.DB.getJobById(a.jobId);
-            const candidate = await window.DB.getUserById(a.applicantId || a.candidateId);
-            if (!candidate) continue;
+            const candidateId = a.applicantId || a.candidateId;
+            const candidateName = a.fullName || "Ứng viên";
 
             htmlParts.push(`
             <div class="card animate-fade-up" style="padding: 24px; display: flex; flex-direction: column; gap: 16px;">
               <div class="flex" style="gap: 16px;">
-                <div style="width: 50px; height: 50px; border-radius: 50%; background: linear-gradient(135deg, var(--success), #22c55e); display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 1.2rem;">${candidate.fullName ? candidate.fullName[0] : 'U'}</div>
+                <div style="width:50px;height:50px;border-radius:50%;overflow:hidden;flex-shrink:0"><img src="/avt/images.jpg" alt="Ảnh đại diện" style="width:100%;height:100%;object-fit:cover"></div>
                 <div>
-                  <h3 style="margin-bottom: 4px;">${window.App.profileLink("candidate", candidate.candidateId || candidate.applicantId, candidate.fullName || 'Người dùng')}</h3>
-                  <p style="color: var(--text-light); font-size: 0.9rem;">${candidate.title || "Ứng viên"}</p>
+                  <h3 style="margin-bottom: 4px;">${candidateId ? window.App.profileLink("candidate", candidateId, candidateName) : escapeHtml(candidateName)}</h3>
+                  <p style="color: var(--text-light); font-size: 0.9rem;">Ứng viên trúng tuyển</p>
                 </div>
               </div>
               
               <div style="padding: 12px; background: var(--bg-light); border-radius: 8px; font-size: 0.85rem;">
-                <div style="margin-bottom: 4px;"><strong class="text-primary">Vị trí:</strong> ${job ? job.title : "N/A"}</div>
-                <div><strong class="text-primary">Email:</strong> ${candidate.email}</div>
+                <div style="margin-bottom: 4px;"><strong class="text-primary">Vị trí:</strong> ${escapeHtml(a.jobTitle || "N/A")}</div>
+                <div><strong class="text-primary">Email:</strong> ${escapeHtml(a.email || "Chưa cập nhật")}</div>
               </div>
 
               <div class="flex-between" style="margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border-light);">
                 <span class="badge badge-success"><i class="fa-solid fa-check-double"></i> Đã trúng tuyển</span>
                 <div class="flex" style="gap: 8px;">
+                  ${candidateId ? `<button class="btn btn-sm btn-outline" onclick="window.App.openChat('${window.JVHtml.id(candidateId)}')"><i class="fa-regular fa-comment-dots"></i> Liên hệ ứng viên</button>` : ""}
                   <button class="btn btn-sm btn-ghost text-danger" onclick="cancelCollab('${a.id}')" title="Kết thúc hợp tác" aria-label="Kết thúc hợp tác"><i class="fa-solid fa-link-slash"></i></button>
                 </div>
               </div>
@@ -190,7 +190,7 @@
       }
 
       async function cancelCollab(appId) {
-        if (!confirm("Bạn có chắc chắn muốn hủy hợp tác với ứng viên này?")) return;
+        if (!(await window.JVDialog.confirm("Bạn có chắc chắn muốn hủy hợp tác với ứng viên này?", { title: "Hủy hợp tác", confirmText: "Hủy hợp tác" }))) return;
         try {
           await window.DB.updateApplication(appId, { status: "employment_ended" });
           Toast.success("Đã cập nhật trạng thái kết thúc hợp tác.");
@@ -219,7 +219,7 @@
             const name = candidate.fullName || 'Ứng viên';
             return `<div class="card animate-fade-up" style="padding:24px;display:flex;flex-direction:column;gap:14px">
               <div class="flex" style="gap:14px;align-items:center">
-                <div class="avatar" style="width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--primary-light);color:var(--primary);font-weight:700">${escapeHtml(name.slice(0, 1))}</div>
+                <div class="avatar" style="width:48px;height:48px;border-radius:50%;overflow:hidden;flex-shrink:0"><img src="/avt/images.jpg" alt="Ảnh đại diện" style="width:100%;height:100%;object-fit:cover"></div>
                 <div><h3 style="margin-bottom:4px">${window.App.profileLink('candidate', id, name)}</h3>
                   <p style="color:var(--text-light);font-size:.9rem">${escapeHtml(candidate.title || 'Ứng viên')}</p></div>
               </div>
@@ -242,7 +242,7 @@
       }
 
       window.removeCandidateConnection = async function(candidateId) {
-        if (!confirm('Gỡ kết nối với ứng viên này?')) return;
+        if (!(await window.JVDialog.confirm('Gỡ kết nối với ứng viên này?', { title: "Gỡ kết nối", confirmText: "Gỡ kết nối" }))) return;
         try {
           await window.DB.removeCandidateConnection(candidateId);
           Toast.success('Đã gỡ kết nối với ứng viên.');

@@ -231,7 +231,7 @@
               if (user.role !== "candidate")
                 btnTimViec.onclick = (e) => {
                   e.preventDefault();
-                  alert("Bạn đang đăng nhập bằng tài khoản Nhà tuyển dụng!");
+                  window.JVToast.warning("Bạn đang đăng nhập bằng tài khoản Nhà tuyển dụng!");
                 };
             }
             if (btnDangTuyen) {
@@ -242,7 +242,7 @@
               if (user.role !== "employer")
                 btnDangTuyen.onclick = (e) => {
                   e.preventDefault();
-                  alert("Bạn đang đăng nhập bằng tài khoản Ứng viên!");
+                  window.JVToast.warning("Bạn đang đăng nhập bằng tài khoản Ứng viên!");
                 };
             }
           }

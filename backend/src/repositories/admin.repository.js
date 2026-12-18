@@ -7,18 +7,7 @@ function searchWhere(q, fields) {
   return { [Op.or]: fields.map((field) => ({ [field]: { [Op.like]: `%${text}%` } })) };
 }
 
-async function auditRead(adminId, ip, action, targetType) {
-  await AdminAuditLog.create({
-    adminId,
-    action,
-    targetType,
-    ipAddress: String(ip || '').slice(0, 45) || null,
-    createdAt: sequelize.literal('SYSUTCDATETIME()'),
-  });
-}
-
 async function overview(user, ip) {
-  await auditRead(user.id, ip, 'dashboard.view', 'dashboard');
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   const [candidates, employers, admins, activeJobs, applications, newUsersThisWeek,
     hiddenJobs, suspendedCompanies, newJobReports] = await Promise.all([
@@ -39,7 +28,6 @@ async function overview(user, ip) {
 }
 
 async function listUsers({ user, ip, page, limit, q, role }) {
-  await auditRead(user.id, ip, 'users.list', 'users');
   const where = { ...searchWhere(q, ['email', 'fullName']) };
   if (role) where.role = role;
   const result = await User.findAndCountAll({
@@ -54,7 +42,6 @@ async function listUsers({ user, ip, page, limit, q, role }) {
 }
 
 async function listJobs({ user, ip, page, limit, q }) {
-  await auditRead(user.id, ip, 'jobs.list', 'jobs');
   const result = await Job.findAndCountAll({
     where: searchWhere(q, ['title', '$company.name$']),
     attributes: ['id', 'title', 'status', 'adminVisibility', 'createdAt'],
@@ -75,7 +62,6 @@ async function listJobs({ user, ip, page, limit, q }) {
 }
 
 async function listCompanies({ user, ip, page, limit, q }) {
-  await auditRead(user.id, ip, 'companies.list', 'companies');
   const result = await Company.findAndCountAll({
     where: searchWhere(q, ['name', 'industry', '$employer.email$']),
     attributes: ['id', 'name', 'industry', 'location', 'adminStatus', 'employerId'],
@@ -91,9 +77,26 @@ async function listCompanies({ user, ip, page, limit, q }) {
   })), total: Number(result.count), page, limit };
 }
 
-async function listAuditLogs({ user, ip, page, limit }) {
-  await auditRead(user.id, ip, 'audit_logs.view', 'audit_logs');
+async function listAuditLogs({ page, limit, q, action, from, to }) {
+  const meaningfulActions = [
+    'user.lock', 'user.unlock', 'job.hidden', 'job.visible',
+    'company.suspended', 'company.active', 'job_report.reviewing',
+    'job_report.resolved', 'job_report.dismissed',
+  ];
+  const where = { action: action || { [Op.in]: meaningfulActions } };
+  if (from || to) {
+    where.createdAt = {};
+    if (from) where.createdAt[Op.gte] = from;
+    if (to) where.createdAt[Op.lt] = to;
+  }
+  const search = String(q || '').replace(/[\[%_]/g, (c) => `[${c}]`);
+  if (search) {
+    where[Op.or] = ['action', 'targetType', 'reason', '$admin.email$'].map((field) => ({
+      [field]: { [Op.like]: `%${search}%` },
+    }));
+  }
   const result = await AdminAuditLog.findAndCountAll({
+    where,
     attributes: ['id', 'action', 'targetType', 'targetId', 'reason', 'ipAddress', 'createdAt', 'metadataJson'],
     include: [{ model: User, as: 'admin', attributes: ['email'], required: true }],
     order: [['createdAt', 'DESC'], ['id', 'DESC']],
@@ -110,7 +113,6 @@ async function listAuditLogs({ user, ip, page, limit }) {
 }
 
 async function listReports(user, ip, status) {
-  await auditRead(user.id, ip, 'job_reports.list', 'job_reports');
   const result = await JobReport.findAll({
     where: status ? { status } : undefined,
     attributes: ['id', 'jobId', 'reporterId', 'fullName', 'phone', 'address', 'email', 'content', 'status', 'adminNote', 'createdAt', 'updatedAt'],
@@ -129,10 +131,11 @@ async function listReports(user, ip, status) {
 
 async function updateJobVisibility(input) {
   return sequelize.transaction({ isolationLevel: Transaction.ISOLATION_LEVELS.SERIALIZABLE }, async (tx) => {
-    const found = await sequelize.query('SELECT id FROM dbo.jobs WITH (UPDLOCK,ROWLOCK) WHERE id=:id', {
+    const found = await sequelize.query('SELECT id,admin_visibility FROM dbo.jobs WITH (UPDLOCK,ROWLOCK) WHERE id=:id', {
       replacements: { id: input.id }, transaction: tx, type: QueryTypes.SELECT,
     });
     if (!found.length) return 'missing';
+    if (found[0].admin_visibility === input.visibility) return 'unchanged';
 
     // SQL Server's trigger updates updated_at; silent avoids Sequelize adding an OUTPUT clause.
     const [affected] = await Job.update({ adminVisibility: input.visibility }, {
@@ -154,11 +157,12 @@ async function updateJobVisibility(input) {
 }
 async function lockUser(input) {
   return sequelize.transaction({ isolationLevel: Transaction.ISOLATION_LEVELS.SERIALIZABLE }, async (tx) => {
-    const found = await sequelize.query('SELECT id,role FROM dbo.users WITH (UPDLOCK,ROWLOCK) WHERE id=:id', {
+    const found = await sequelize.query('SELECT id,role,admin_locked FROM dbo.users WITH (UPDLOCK,ROWLOCK) WHERE id=:id', {
       replacements: { id: input.id }, transaction: tx, type: QueryTypes.SELECT,
     });
     if (!found.length) return 'missing';
     if (found[0].role === 'admin') return 'admin';
+    if (Boolean(found[0].admin_locked) === input.locked) return 'unchanged';
 
     const [affected] = await User.update({ adminLocked: input.locked }, {
       where: { id: input.id }, transaction: tx, silent: true,
@@ -179,10 +183,11 @@ async function lockUser(input) {
 }
 async function updateCompanyStatus(input) {
   return sequelize.transaction({ isolationLevel: Transaction.ISOLATION_LEVELS.SERIALIZABLE }, async (tx) => {
-    const found = await sequelize.query('SELECT id FROM dbo.companies WITH (UPDLOCK,ROWLOCK) WHERE id=:id', {
+    const found = await sequelize.query('SELECT id,admin_status FROM dbo.companies WITH (UPDLOCK,ROWLOCK) WHERE id=:id', {
       replacements: { id: input.id }, transaction: tx, type: QueryTypes.SELECT,
     });
     if (!found.length) return 'missing';
+    if (found[0].admin_status === input.status) return 'unchanged';
 
     const [affected] = await Company.update({ adminStatus: input.status }, {
       where: { id: input.id }, transaction: tx, silent: true,
@@ -203,10 +208,11 @@ async function updateCompanyStatus(input) {
 }
 async function updateReport(input) {
   return sequelize.transaction({ isolationLevel: Transaction.ISOLATION_LEVELS.SERIALIZABLE }, async (tx) => {
-    const found = await sequelize.query('SELECT id FROM dbo.job_reports WITH (UPDLOCK,ROWLOCK) WHERE id=:id', {
+    const found = await sequelize.query('SELECT id,status,admin_note FROM dbo.job_reports WITH (UPDLOCK,ROWLOCK) WHERE id=:id', {
       replacements: { id: input.id }, transaction: tx, type: QueryTypes.SELECT,
     });
     if (!found.length) return false;
+    if (found[0].status === input.status && (found[0].admin_note || '') === (input.note || '')) return 'unchanged';
 
     const [affected] = await JobReport.update({
       status: input.status,
@@ -224,7 +230,7 @@ async function updateReport(input) {
       ipAddress: String(input.ip || '').slice(0, 45) || null,
       createdAt: sequelize.literal('SYSUTCDATETIME()'),
     }, { transaction: tx });
-    return true;
+    return 'updated';
   });
 }
 module.exports = { overview, listUsers, listJobs, listCompanies, listAuditLogs, listReports, lockUser, updateCompanyStatus, updateJobVisibility, updateReport };

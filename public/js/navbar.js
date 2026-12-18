@@ -21,15 +21,22 @@
     }
   }
 
-  /**
-   * Generate initials from full name
-   */
-  function getInitials(name) {
-    if (!name) return "?";
-    const parts = name.trim().split(/\s+/);
-    return parts.length === 1
-      ? parts[0][0].toUpperCase()
-      : (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  const DEFAULT_AVATAR_URL = "/avt/images.jpg";
+
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    })[char]);
+  }
+
+  function safeAvatarUrl(value) {
+    try {
+      const url = new URL(String(value || ""), location.origin);
+      if ((url.protocol === "https:" || url.protocol === "http:") && url.origin === location.origin) {
+        return `${url.pathname}${url.search}${url.hash}`;
+      }
+    } catch (_) { /* Invalid avatar URL: use the default image. */ }
+    return "";
   }
 
   /**
@@ -186,9 +193,9 @@
   }
 
   function buildProfileHTML(user) {
-    const userInitials = getInitials(user.fullName);
-    const avatar = user.avatar ? `<img src="${user.avatar}" alt="avatar">` : userInitials;
-    const role = user.role || "candidate";
+    const avatarUrl = safeAvatarUrl(user.avatar) || DEFAULT_AVATAR_URL;
+    const avatar = `<img src="${escapeHtml(avatarUrl)}" alt="Ảnh đại diện" onerror="this.onerror=null;this.src='${DEFAULT_AVATAR_URL}'">`;
+    const role = ["candidate", "employer", "admin"].includes(user.role) ? user.role : "candidate";
     const roleLabel = role === "employer" ? "Nhà tuyển dụng" : "Ứng viên";
     const sections = MENUS[role] || MENUS.candidate;
 
@@ -197,7 +204,7 @@
         <div class="nav-profile-wrapper is-logged-in" id="navProfileWrapper">
           <div class="nav-profile-trigger" id="navProfileTrigger">
             <div class="nav-avatar">${avatar}</div>
-            <span class="nav-username">${user.username || ""}</span>
+            <span class="nav-username">${escapeHtml(user.username || "")}</span>
             <span class="nav-badge nav-profile-badge" id="navNotificationBadge" style="display:none"></span>
             <i class="fa-solid fa-chevron-down nav-chevron"></i>
           </div>
@@ -205,7 +212,7 @@
             <div class="dd-header">
               <div class="dd-avatar">${avatar}</div>
               <div class="dd-header-info">
-                <div class="dd-name">${user.fullName || user.username || ""}</div>
+                <div class="dd-name">${escapeHtml(user.fullName || user.username || "")}</div>
                 <div class="dd-role-badge dd-role-${role}">${roleLabel}</div>
               </div>
             </div>
@@ -320,7 +327,7 @@
           const image = document.createElement("img");
           image.src = logo;
           image.alt = "Logo công ty";
-          image.onerror = () => image.remove();
+          image.onerror = () => { image.onerror = null; image.src = DEFAULT_AVATAR_URL; };
           avatar.replaceChildren(image);
         });
       }).catch((error) => console.warn("Navbar: không tải được logo công ty", error));

@@ -164,7 +164,7 @@
               <div class="card applicant-card mb-2 animate-fade-up" style="padding: 20px;">
                 <div class="flex-between flex-wrap" style="gap:12px">
                   <div class="flex" style="gap:16px">
-                    <div class="applicant-avatar" style="width:48px; height:48px; border-radius:50%; background:var(--bg-light); display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:1.2rem; border:1px solid var(--border)">${escapeHtml((a.fullName || 'U')[0])}</div>
+                    <div class="applicant-avatar" style="width:48px; height:48px; border-radius:50%; overflow:hidden; border:1px solid var(--border)"><img src="/avt/images.jpg" alt="Ảnh đại diện" style="width:100%;height:100%;object-fit:cover"></div>
                     <div>
                       <strong class="applicant-name" style="font-size:1.1rem">${window.App.profileLink("candidate", a.candidateId || a.applicantId, a.fullName || 'Người dùng')}</strong><br>
                       <span class="applicant-meta" style="font-size:0.85rem; color:var(--text-light)">
@@ -178,10 +178,10 @@
                 <div class="cv-content-box" style="margin: 16px 0; padding: 12px; background: var(--bg); border-radius: 8px; border: 1px solid var(--border-light);">
                   <strong class="cv-label" style="display:block; margin-bottom:4px; font-size:0.9rem;"><i class="fa-solid fa-file-lines"></i> Nội dung giới thiệu / CV (văn bản):</strong>
                   <div class="cv-text" style="white-space: pre-wrap; font-size: 0.95rem;">${escapeHtml(a.cv || 'Không có nội dung giới thiệu dạng văn bản.')}</div>
-                  ${a.cvDownloadUrl ? `<a class="btn btn-sm btn-outline" href="${a.cvDownloadUrl}" target="_blank" rel="noopener noreferrer"><i class="fa-regular fa-eye"></i> Xem CV: ${escapeHtml(a.cvFileName || a.cvTitle || "CV đính kèm")}</a>` : ""}
+                  ${a.cvDownloadUrl && /^\/api\/candidate-content\/cvs\/[1-9]\d*\/file$/.test(a.cvDownloadUrl) ? `<a class="btn btn-sm btn-outline" href="${escapeHtml(a.cvDownloadUrl)}" target="_blank" rel="noopener noreferrer"><i class="fa-regular fa-eye"></i> Xem CV: ${escapeHtml(a.cvFileName || a.cvTitle || "CV đính kèm")}</a>` : ""}
                 </div>
                 <div class="flex" style="gap:8px" id="actions_${a.id}">
-                  <button onclick="window.App.openChat('${a.applicantId || a.candidateId}')" class="btn btn-sm btn-info"><i class="fa-solid fa-comments"></i> Nhắn tin</button>
+                  <button onclick="window.App.openChat('${window.JVHtml.id(a.applicantId || a.candidateId)}')" class="btn btn-sm btn-info"><i class="fa-solid fa-comments"></i> Nhắn tin</button>
                   ${['applied', 'reviewing'].includes(a.status) ? `
                       <button class="btn btn-sm btn-primary" onclick="window.showInterviewForm('${a.id}')"><i class="fa-solid fa-calendar-plus"></i> Đặt lịch phỏng vấn</button>
                       <button class="btn btn-sm btn-outline-danger" onclick="window.updateStatus('${a.id}','rejected')"><i class="fa-solid fa-xmark"></i> Từ chối</button>
@@ -204,7 +204,7 @@
 
       // Actions
       window.updateStatus = async function(appId, status) {
-        if(!confirm('Xác nhận thay đổi trạng thái ứng viên?')) return;
+        if(!(await window.JVDialog.confirm('Xác nhận thay đổi trạng thái ứng viên?', { title: "Cập nhật trạng thái", confirmText: "Xác nhận" }))) return;
         await window.DB.updateApplication(appId, { status });
         Toast.success('Cập nhật trạng thái thành công');
         window.render();

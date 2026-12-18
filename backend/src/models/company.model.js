@@ -6,7 +6,7 @@ module.exports = (sequelize, DataTypes) => sequelize.define('Company', {
   industry: { type: DataTypes.STRING(100), allowNull: true, field: 'industry' },
   size: { type: DataTypes.STRING(50), allowNull: true, field: 'size' },
   location: { type: DataTypes.STRING(200), allowNull: true, field: 'location' },
-  website: { type: DataTypes.STRING(255), allowNull: true, field: 'website' },
+  website: { type: DataTypes.STRING(500), allowNull: true, field: 'website' },
   logoUrl: { type: DataTypes.STRING(500), allowNull: true, field: 'logo_url' },
   logo: { type: DataTypes.STRING(500), allowNull: true, field: 'logo' },
   adminStatus: { type: DataTypes.STRING(20), allowNull: false, field: 'admin_status' },

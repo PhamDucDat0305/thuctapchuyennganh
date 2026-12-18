@@ -101,6 +101,7 @@
 .employer-activity-list, .employer-interview-list { display: grid; }
 .employer-activity-row, .employer-interview-row { display: flex; min-width: 0; align-items: center; gap: 10px; padding: 13px 0; border-top: 1px solid var(--employer-border); }
 .employer-candidate-avatar { display: grid; width: 37px; height: 37px; flex: 0 0 37px; place-items: center; border-radius: 50%; background: rgba(var(--primary-rgb), .12); color: var(--primary-dark, var(--primary)); font-size: 14px; font-weight: 700; }
+.employer-candidate-avatar img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 .employer-activity-main { min-width: 0; flex: 1; }
 .employer-activity-main strong { display: block; overflow: hidden; color: var(--text); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .employer-activity-main strong a { color: inherit; }

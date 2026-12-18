@@ -1,6 +1,22 @@
 const { Op, QueryTypes } = require('sequelize');
 const { sequelize, User, Message } = require('../models');
 
+async function findChatContact(contactId) {
+  const rows = await sequelize.query(`
+    SELECT u.id, u.full_name AS fullName, u.role, c.id AS companyId, c.name AS companyName
+    FROM dbo.users u
+    LEFT JOIN dbo.companies c ON c.employer_id = u.id
+    WHERE u.id = :contactId AND u.status = N'active'
+      AND u.role IN (N'candidate', N'employer')`, {
+    replacements: { contactId }, type: QueryTypes.SELECT,
+  });
+  const row = rows[0];
+  return row ? {
+    id: Number(row.id), fullName: row.fullName, role: row.role,
+    companyId: row.companyId == null ? null : Number(row.companyId), companyName: row.companyName || null,
+  } : null;
+}
+
 function toMessage(row) {
   return { id: Number(row.id), senderId: Number(row.senderId), receiverId: Number(row.receiverId),
     content: row.content, timestamp: row.timestamp, read: Boolean(row.read) };
@@ -97,4 +113,4 @@ async function markRead(userId, contactId) {
   return Number(affected || 0);
 }
 
-module.exports = { listConversations, listConversation, send, markRead, toMessage };
+module.exports = { findChatContact, listConversations, listConversation, send, markRead, toMessage };

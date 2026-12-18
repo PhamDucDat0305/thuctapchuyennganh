@@ -99,12 +99,9 @@
         <div class="card card-account animate-fade-up">
           <form onsubmit="updateAccount(event)">
             <div class="flex flex-mobile-column avatar-preview-wrapper">
-              <div id="avatarPreview" class="avatar-initial">U</div>
+              <div id="avatarPreview" class="avatar-initial"><img src="/avt/images.jpg" alt="Ảnh đại diện mặc định" /></div>
               <div>
                 <h3 style="margin-bottom: 8px" id="displayName">Người dùng</h3>
-                <p style="color: var(--text-light); font-size: 0.9rem">
-                  Ảnh đại diện được tạo tự động từ tên của bạn.
-                </p>
               </div>
             </div>
 
@@ -183,8 +180,6 @@
       document.getElementById("email").value = user.email || "";
       document.getElementById("username").value = user.username;
       document.getElementById("displayName").textContent = user.fullName;
-      document.getElementById("avatarPreview").textContent =
-        user.fullName[0].toUpperCase();
       const profile = await window.DB.getUserById(user.id);
       document.getElementById("phone").value = profile?.phone || "";
       document.getElementById("title").value = profile?.title || "";

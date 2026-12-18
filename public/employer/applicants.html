@@ -172,11 +172,11 @@
               ? '<button class="btn btn-sm btn-outline applicant-action" disabled><i class="fa-solid fa-link"></i> Đã kết nối</button>'
               : inviteStatus === 'pending'
                 ? '<button class="btn btn-sm btn-outline applicant-action" disabled><i class="fa-solid fa-clock"></i> Đã mời kết nối</button>'
-                : `<button class="btn btn-sm btn-outline applicant-action" onclick="sendInviteToCandidate('${c.id}')"><i class="fa-solid fa-handshake"></i> Mời kết nối</button>`;
+                : `<button class="btn btn-sm btn-outline applicant-action" onclick="sendInviteToCandidate('${window.JVHtml.id(c.id)}')"><i class="fa-solid fa-handshake"></i> Mời kết nối</button>`;
             return `
           <div class="card animate-fade-up flex" style="flex-direction:column; align-items:flex-start; gap:16px; min-height: 280px;">
             <div class="flex" style="gap:16px; width:100%">
-              <div class="avatar" style="width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg, var(--primary), #38bdf8);display:flex;align-items:center;justify-content:center;font-weight:bold;color:white;font-size:1.2rem">${escapeHtml(c.fullName ? c.fullName[0] : 'U')}</div>
+              <div class="avatar" style="width:50px;height:50px;border-radius:50%;overflow:hidden"><img src="/avt/images.jpg" alt="Ảnh đại diện" style="width:100%;height:100%;object-fit:cover"></div>
               <div>
                 <h3 style="margin-bottom:4px">${window.App.profileLink("candidate", c.id, c.fullName || 'Người dùng')}</h3>
                 <p style="color:var(--text-light);font-size:0.9rem">${escapeHtml(c.title || "Ứng viên mới")}</p>
@@ -189,10 +189,10 @@
               </div>
             </div>
             <div class="applicant-card-actions">
-              <button class="btn btn-sm btn-outline applicant-action" onclick="toggleCandidateSaved('${c.id}')"><i class="fa-${window.savedCandidateIds?.has(String(c.id)) ? 'solid' : 'regular'} fa-heart"></i> ${window.savedCandidateIds?.has(String(c.id)) ? 'Đã lưu' : 'Lưu'}</button>
+              <button class="btn btn-sm btn-outline applicant-action" onclick="toggleCandidateSaved('${window.JVHtml.id(c.id)}')"><i class="fa-${window.savedCandidateIds?.has(String(c.id)) ? 'solid' : 'regular'} fa-heart"></i> ${window.savedCandidateIds?.has(String(c.id)) ? 'Đã lưu' : 'Lưu'}</button>
               <a class="btn btn-sm btn-outline applicant-action" href="candidate-profile.html?id=${encodeURIComponent(c.id)}"><i class="fa-regular fa-id-card"></i> Xem hồ sơ</a>
               ${inviteButton}
-              <button class="btn btn-sm btn-primary applicant-action" onclick="window.App.openChat('${c.id}')"><i class="fa-regular fa-comment-dots"></i> Liên hệ</button>
+              <button class="btn btn-sm btn-primary applicant-action" onclick="window.App.openChat('${window.JVHtml.id(c.id)}')"><i class="fa-regular fa-comment-dots"></i> Liên hệ</button>
             </div>
           </div>
         `;
@@ -219,7 +219,7 @@
       }
 
       window.sendInviteToCandidate = async function(candidateId) {
-        const message = window.prompt('Lời nhắn gửi ứng viên (không bắt buộc, tối đa 1.000 ký tự):');
+        const message = await window.JVDialog.prompt('Lời nhắn gửi ứng viên (không bắt buộc, tối đa 1.000 ký tự):', { title: "Lời mời kết nối", confirmText: "Gửi lời mời", placeholder: "Nhập lời nhắn (không bắt buộc)", maxLength: 1000 });
         if (message === null) return;
         try {
           await window.DB.sendInvite(user.id, candidateId, null, message);

@@ -124,22 +124,28 @@
         const container = document.getElementById("cvList");
         try {
           const cvs = await window.DB.getCandidateCvs();
-          container.innerHTML = cvs.length ? cvs.map((cv) => `
+          container.innerHTML = cvs.length ? cvs.map((cv) => {
+            const cvId = window.JVHtml.id(cv.id);
+            const downloadUrl = cv.isAvailable && cv.downloadUrl === `/api/candidate-content/cvs/${cvId}/file`
+              ? cv.downloadUrl
+              : "";
+            return `
             <article class="card cv-card animate-fade-up">
               <div class="cv-preview-box"><i class="fa-solid fa-file-pdf cv-preview-icon"></i></div>
-              <h3 class="cv-title" title="${escapeHtml(cv.title)}">${cv.isAvailable ? `<a href="${cv.downloadUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(cv.title)}</a>` : escapeHtml(cv.title)}</h3>
+              <h3 class="cv-title" title="${escapeHtml(cv.title)}">${downloadUrl ? `<a href="${downloadUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(cv.title)}</a>` : escapeHtml(cv.title)}</h3>
               <p class="cv-meta cv-filename" title="${escapeHtml(cv.originalName)}">${escapeHtml(cv.originalName)}${cv.isAvailable ? ` · ${formatBytes(cv.sizeBytes)}` : ' · Tệp cũ không có trên máy chủ, hãy tải lại CV'}</p>
               <p class="cv-meta cv-updated">Cập nhật: ${window.App.formatDate(cv.updatedAt)}</p>
               <div class="flex-between cv-card-actions">
-                ${cv.isDefault ? '<span class="badge badge-success">CV mặc định</span>' : `<button class="btn btn-sm btn-light" onclick="setDefaultCv('${cv.id}')">Đặt mặc định</button>`}
-                ${cv.isAvailable ? `<a class="btn btn-sm btn-outline" href="${cv.downloadUrl}" target="_blank" rel="noopener noreferrer"><i class="fa-regular fa-eye"></i> Xem</a><a class="btn btn-sm btn-light cv-card-icon-action" href="${cv.downloadUrl}?download=1" title="Tải xuống" aria-label="Tải xuống CV"><i class="fa-solid fa-download"></i></a>` : ''}
-                <button class="btn btn-sm btn-danger cv-card-icon-action" onclick="deleteCv('${cv.id}')" title="Xóa CV" aria-label="Xóa CV"><i class="fa-solid fa-trash"></i></button>
+                ${cv.isDefault ? '<span class="badge badge-success">CV mặc định</span>' : `<button class="btn btn-sm btn-light" onclick="setDefaultCv('${cvId}')">Đặt mặc định</button>`}
+                ${downloadUrl ? `<a class="btn btn-sm btn-outline" href="${downloadUrl}" target="_blank" rel="noopener noreferrer"><i class="fa-regular fa-eye"></i> Xem</a><a class="btn btn-sm btn-light cv-card-icon-action" href="${downloadUrl}?download=1" title="Tải xuống" aria-label="Tải xuống CV"><i class="fa-solid fa-download"></i></a>` : ''}
+                <button class="btn btn-sm btn-danger cv-card-icon-action" onclick="deleteCv('${cvId}')" title="Xóa CV" aria-label="Xóa CV"><i class="fa-solid fa-trash"></i></button>
               </div>
-            </article>`).join("") : '<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon"><i class="fa-solid fa-file-circle-plus"></i></div><h3>Chưa có CV nào</h3><p>Tải CV lên để chọn khi ứng tuyển.</p></div>';
+            </article>`;
+          }).join("") : '<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon"><i class="fa-solid fa-file-circle-plus"></i></div><h3>Chưa có CV nào</h3><p>Tải CV lên để chọn khi ứng tuyển.</p></div>';
         } catch (error) { container.innerHTML = `<p class="text-danger">${escapeHtml(error.message || "Không tải được danh sách CV")}</p>`; }
       }
       window.setDefaultCv = async (id) => { try { await window.DB.setDefaultCandidateCv(id); Toast.success("Đã đặt CV mặc định."); renderCvs(); } catch (e) { Toast.error(e.message); } };
-      window.deleteCv = async (id) => { if (!confirm("Xóa CV này? CV đang gắn với đơn ứng tuyển không thể xóa.")) return; try { await window.DB.deleteCandidateCv(id); Toast.success("Đã xóa CV."); renderCvs(); } catch (e) { Toast.error(e.message || "Không xóa được CV."); } };
+      window.deleteCv = async (id) => { if (!(await window.JVDialog.confirm("Xóa CV này? CV đang gắn với đơn ứng tuyển không thể xóa.", { title: "Xóa CV", confirmText: "Xóa" }))) return; try { await window.DB.deleteCandidateCv(id); Toast.success("Đã xóa CV."); renderCvs(); } catch (e) { Toast.error(e.message || "Không xóa được CV."); } };
       document.getElementById("cvUploadForm").addEventListener("submit", async (event) => {
         event.preventDefault();
         const form = event.currentTarget; const file = form.elements.file.files[0];

@@ -159,7 +159,7 @@
         };
 
         window.deleteJob = async function(id) {
-          if (!confirm("Đóng tin tuyển dụng này? Tin sẽ không còn hiển thị công khai.")) return;
+          if (!(await window.JVDialog.confirm("Đóng tin tuyển dụng này? Tin sẽ không còn hiển thị công khai.", { title: "Đóng tin tuyển dụng", confirmText: "Đóng tin" }))) return;
           try {
             await window.DB.deleteJob(id);
             Toast.success("Đã đóng tin tuyển dụng");
